@@ -4719,6 +4719,10 @@ message TechCardPieceFold {
   string anchored_size = 12;
   // The owner's words, at most 255 characters.
   string note = 13;
+  // CLO scale: 180 = flat, 0 = folded right over. Absent uses the server default 0.
+  optional double angle_deg = 14;
+  // Bend weight as a multiple of the fabric's bending stiffness. Absent uses the server default 1.
+  optional double strength = 15;
   // OUTPUT ONLY (ignored on write): the server's verdict and provenance, as on TechCardSeam — stale =
   // the source of the piece (sheets AND block→piece links of its fabric scopes) moved since the row
   // was written; a stale row is shown and offered for re-confirm, not applied as is.
