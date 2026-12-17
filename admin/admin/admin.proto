@@ -16339,10 +16339,10 @@ message AiProviderInfo {
 
 // AiPurposeInfo is one purpose — what a call is FOR — with its route.
 message AiPurposeInfo {
-  string key = 1; // ai_route.purpose: chat.note_markdown, image.generate, threed, …
+  string key = 1; // ai_route.purpose: chat.voice_markdown, image.generate, threed, …
   string label = 2;
   string hint = 3; // one short line under the label: where in the admin this purpose runs
-  string group = 4; // chat | images | 3d — the panel's heading
+  string group = 4; // tasks | shop | fitting | techcard | design | images | 3d — the panel's heading
   string capability = 5; // what its candidates must serve (see AiModelInfo.kind)
   AiRouteCandidate primary = 6;
   AiRouteCandidate fallback = 7; // absent = no fallback
