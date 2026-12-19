@@ -196,7 +196,10 @@ service AuthService {
     };
   }
 
-  // ExchangeSignInCode swaps the one-time code of a provider sign-in for a root token (public).
+  // ExchangeSignInCode swaps the one-time code of a provider sign-in, or of IssueRootSignInCode, for a
+  // root token (public). A root opened from IssueRootSignInCode is limited: it lists the teams, hands
+  // off into them and signs out; every other root call answers full_sign_in (FailedPrecondition) and
+  // the page asks for the site's own sign-in.
   rpc ExchangeSignInCode(ExchangeSignInCodeRequest) returns (ExchangeSignInCodeResponse) {
     option (google.api.http) = {
       post: "/api/auth/exchange-sign-in-code"
@@ -218,7 +221,9 @@ service AuthService {
   // chain: a device sign-out ends it, and nothing opened through it outlives the device's first
   // session). Team token of a person only (X-Team names its team); root, console, operator-entry
   // and legacy tokens are sign_in_again; a removed member or revoked session is unauthenticated;
-  // a deleted team is no access; per account at most 60 an hour.
+  // a deleted team is no access; per account at most 60 an hour. full_sign_in (FailedPrecondition)
+  // when the session cannot lend its device (the device's first session ended, or would outlive
+  // this token): the page opens the root's own sign-in instead.
   rpc IssueRootSignInCode(IssueRootSignInCodeRequest) returns (IssueRootSignInCodeResponse) {
     option (google.api.http) = {
       post: "/api/auth/issue-root-sign-in-code"
@@ -630,6 +635,10 @@ message OperatorVerifyResponse {
 
 message IssueHandoffRequest {
   string team_slug = 1;
+  // challenge, when set, binds the code to the browser that asked: 64 lowercase hex, sha256 of a
+  // random verifier the page keeps out of the address (a short cookie of the parent domain).
+  // ExchangeHandoff then needs that verifier. Optional: a client without it gets an unbound code.
+  string challenge = 2;
 }
 
 message IssueHandoffResponse {
@@ -639,6 +648,8 @@ message IssueHandoffResponse {
 
 message ExchangeHandoffRequest {
   string code = 1;
+  // verifier is the value whose sha256 was the IssueHandoff challenge; required for a bound code.
+  string verifier = 2;
 }
 
 message ExchangeHandoffResponse {
@@ -744,6 +755,9 @@ message GetSignInOptionsResponse {
 message ExchangeSignInCodeRequest {
   // code is the one-time code from the #code= fragment of /auth/oauth (60 seconds, single use).
   string code = 1;
+  // verifier is the value whose sha256 was the IssueRootSignInCode challenge; a code from the
+  // bridge is refused without it. A provider sign-in code ignores it.
+  string verifier = 2;
 }
 
 message ExchangeSignInCodeResponse {
@@ -771,7 +785,12 @@ message GetTeamCardResponse {
   string logo_url = 2;
 }
 
-message IssueRootSignInCodeRequest {}
+message IssueRootSignInCodeRequest {
+  // challenge is required: 64 lowercase hex, sha256 of a random verifier the page keeps out of the
+  // address (a short cookie of the parent domain); ExchangeSignInCode needs that verifier, so a code
+  // planted in another browser cannot sign it in.
+  string challenge = 1;
+}
 
 message IssueRootSignInCodeResponse {
   // code is spent by ExchangeSignInCode on the root host (in the #code= fragment, never a query).
