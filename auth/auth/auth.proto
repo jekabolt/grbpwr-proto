@@ -212,6 +212,20 @@ service AuthService {
     };
   }
 
+  // IssueRootSignInCode trades a live team session for a one-time root sign-in code (60 seconds,
+  // single use, hashed at rest): the team host sends it to https://<base>/auth/oauth#code=<code>,
+  // where ExchangeSignInCode opens a root session of at most an hour on the same device (its
+  // chain: a device sign-out ends it, and nothing opened through it outlives the device's first
+  // session). Team token of a person only (X-Team names its team); root, console, operator-entry
+  // and legacy tokens are sign_in_again; a removed member or revoked session is unauthenticated;
+  // a deleted team is no access; per account at most 60 an hour.
+  rpc IssueRootSignInCode(IssueRootSignInCodeRequest) returns (IssueRootSignInCodeResponse) {
+    option (google.api.http) = {
+      post: "/api/auth/issue-root-sign-in-code"
+      body: "*"
+    };
+  }
+
   // SetTeamLogo sets or removes the logo of the calling team (team session, owner only).
   rpc SetTeamLogo(SetTeamLogoRequest) returns (SetTeamLogoResponse) {
     option (google.api.http) = {
@@ -712,7 +726,8 @@ message ExchangeSignInCodeRequest {
 }
 
 message ExchangeSignInCodeResponse {
-  // token is a root token, valid for 30 days from sign-in.
+  // token is a root token, valid for 30 days from sign-in; one from IssueRootSignInCode at most an
+  // hour, and no longer than the device it was issued on.
   string token = 1;
   repeated TeamRef teams = 2;
   // enter_team_slug names the team to enter (IssueHandoff) after a provider sign-in that went there:
@@ -733,6 +748,13 @@ message GetTeamCardResponse {
   string name = 1;
   // logo_url is the team's logo; empty when it has none.
   string logo_url = 2;
+}
+
+message IssueRootSignInCodeRequest {}
+
+message IssueRootSignInCodeResponse {
+  // code is spent by ExchangeSignInCode on the root host (in the #code= fragment, never a query).
+  string code = 1;
 }
 
 message SetTeamLogoRequest {
