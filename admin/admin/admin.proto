@@ -4873,12 +4873,24 @@ service AdminService {
     };
   }
 
-  // GetTeamJoinLink returns the calling team's stable join link.
+  // GetTeamJoinLink returns whether the calling team's join link is on and, while it is on, the link.
   rpc GetTeamJoinLink(GetTeamJoinLinkRequest) returns (GetTeamJoinLinkResponse) {
     option (google.api.http) = {get: "/api/admin/team/join-link"};
   }
 
+  // SetTeamJoinLinkEnabled turns the team's join link on or off (team admin only; off by default).
+  // Turning it on issues a new link; a link handed out before never works again. While it is off the
+  // join page and joining answer like an unknown link and no new requests come in; requests already
+  // pending stay listed and decidable.
+  rpc SetTeamJoinLinkEnabled(SetTeamJoinLinkEnabledRequest) returns (SetTeamJoinLinkEnabledResponse) {
+    option (google.api.http) = {
+      post: "/api/admin/team/join-link/enabled"
+      body: "*"
+    };
+  }
+
   // RotateTeamJoinLink invalidates the old link and pending requests made through older generations.
+  // An off link is not rotated (FailedPrecondition join_link_off).
   rpc RotateTeamJoinLink(RotateTeamJoinLinkRequest) returns (RotateTeamJoinLinkResponse) {
     option (google.api.http) = {
       post: "/api/admin/team/join-link/rotate"
@@ -4914,6 +4926,25 @@ service AdminService {
   rpc SetTeamMemberRole(SetTeamMemberRoleRequest) returns (SetTeamMemberRoleResponse) {
     option (google.api.http) = {
       post: "/api/admin/team/members/{username}/role"
+      body: "*"
+    };
+  }
+
+  // SendTeamMemberPasswordReset sends a member of the calling team the reset letter of «forgot
+  // password» (owner only; the member needs an email). Nothing changes until the member uses it.
+  rpc SendTeamMemberPasswordReset(SendTeamMemberPasswordResetRequest) returns (SendTeamMemberPasswordResetResponse) {
+    option (google.api.http) = {
+      post: "/api/admin/team/members/{username}/password-reset"
+      body: "*"
+    };
+  }
+
+  // SetTeamMemberPassword sets a member's password at once (owner only): every session of the
+  // member ends and the member gets a letter naming who changed it. Only for a member who is in no
+  // other team and is not a platform operator; otherwise refused with other_team.
+  rpc SetTeamMemberPassword(SetTeamMemberPasswordRequest) returns (SetTeamMemberPasswordResponse) {
+    option (google.api.http) = {
+      post: "/api/admin/team/members/{username}/password"
       body: "*"
     };
   }
@@ -16744,6 +16775,12 @@ message TeamMember {
   string public_username = 8;
   // avatar_url is the absolute URL of the member's avatar; empty when there is none.
   string avatar_url = 9;
+  // can_reset_password: the caller may send this member the reset letter (SendTeamMemberPasswordReset):
+  // the caller is an owner, the member has an email and is not the caller.
+  bool can_reset_password = 10;
+  // can_set_password: the caller may set this member's password (SetTeamMemberPassword): the caller
+  // is an owner, the member is in no other team, is not a platform operator and is not the caller.
+  bool can_set_password = 11;
 }
 
 // TeamInvite is one invite of the calling team.
@@ -16807,7 +16844,19 @@ message ResendTeamInviteResponse {}
 message GetTeamJoinLinkRequest {}
 
 message GetTeamJoinLinkResponse {
+  // link is empty while the link is off.
   string link = 1;
+  bool enabled = 2;
+}
+
+message SetTeamJoinLinkEnabledRequest {
+  bool enabled = 1;
+}
+
+message SetTeamJoinLinkEnabledResponse {
+  bool enabled = 1;
+  // link is the new link after turning on, empty after turning off.
+  string link = 2;
 }
 
 message RotateTeamJoinLinkRequest {}
@@ -16842,6 +16891,20 @@ message SetTeamMemberRoleRequest {
 }
 
 message SetTeamMemberRoleResponse {}
+
+message SendTeamMemberPasswordResetRequest {
+  string username = 1;
+}
+
+message SendTeamMemberPasswordResetResponse {}
+
+message SetTeamMemberPasswordRequest {
+  string username = 1;
+  // new_password is 8 to 256 characters.
+  string new_password = 2;
+}
+
+message SetTeamMemberPasswordResponse {}
 
 message SetTeamBrandRequest {
   string brand_name = 1;
