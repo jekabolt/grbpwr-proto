@@ -787,6 +787,8 @@ message MyProfile {
   // closing_teams are the teams where the person is the only active member: they close with the account
   // and come back with it while its 30 days run.
   repeated TeamRef closing_teams = 10;
+  // teams are the account's teams, as ListMyTeams lists them (the profile's other teams).
+  repeated TeamRef teams = 11;
 }
 
 // MySession is one signed-in device: a root session plus the team sessions opened from it.
