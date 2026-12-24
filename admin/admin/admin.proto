@@ -1262,7 +1262,7 @@ service AdminService {
   }
 
   // One attempt per tested revision. Reviewers reply in the task.
-  rpc SubmitTaskReview(SubmitTaskReviewRequest) returns (TaskReview) {
+  rpc SubmitTaskReview(SubmitTaskReviewRequest) returns (SubmitTaskReviewResponse) {
     option (google.api.http) = {
       post: "/api/admin/task/review/submit"
       body: "*"
@@ -17685,7 +17685,6 @@ message FileTechCardsCollectionLine {
   int32 patterns_mirrored = 6;
 }
 
-
 message SubmitTaskReviewRequest {
   string ticker = 1;
   string reviewer = 2;
@@ -17696,6 +17695,9 @@ message SubmitTaskReviewRequest {
   bool no_code = 7;
   // Optimistic concurrency. Zero for the first handoff.
   int32 previous_attempt = 8;
+}
+message SubmitTaskReviewResponse {
+  TaskReview review = 1;
 }
 message TaskReview {
   int32 attempt = 1;
